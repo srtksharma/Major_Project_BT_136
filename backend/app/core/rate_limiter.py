@@ -7,6 +7,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from app.config import (
+    CORS_ORIGINS,
     RATE_LIMIT_REQUESTS,
     RATE_LIMIT_WINDOW_SECONDS,
     RATE_LIMIT_RETRY_AFTER
@@ -47,9 +48,16 @@ class SlidingWindowRateLimiter(BaseHTTPMiddleware):
 
         if len(timestamps) >= self.max_requests:
             retry_after = RATE_LIMIT_RETRY_AFTER
+            origin = request.headers.get("Origin")
+            if "*" in CORS_ORIGINS:
+                allow_origin = "*"
+            elif origin and origin in CORS_ORIGINS:
+                allow_origin = origin
+            else:
+                allow_origin = CORS_ORIGINS[0] if CORS_ORIGINS else "*"
             headers = {
                 "Retry-After": str(retry_after),
-                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Origin": allow_origin,
                 "Access-Control-Expose-Headers": "Retry-After"
             }
             return JSONResponse(
